@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandala Goal Chart — Harada 9x9 Matrix</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom subtle scrollbars and smooth transitions */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.6);
+        }
+        textarea {
+            resize: none;
+        }
+        /* Subtle card scale transition */
+        .tile-transition {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
+    <meta name="theme-color" content="#4f46e5">
+    <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+    <!-- Top Navigation & Mastery Progress Header -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                
+                <!-- Brand & Big Goal Title -->
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="grid-3x3" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                            <span>Mandala Chart</span>
+                            <span id="save-indicator" class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 opacity-0 transition-opacity duration-300">Saved</span>
+                        </h1>
+                        <p id="header-goal-title" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+                            Set your Ultimate Big Goal in the center
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Overall Progress Bar (Desktop & Tablet) -->
+                <div class="hidden lg:flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Mastery</span>
+                    <div class="w-36 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div id="overall-progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    <span id="overall-progress-text" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-12 text-right">0/64 (0%)</span>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <!-- View Mode Switcher -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                        <button id="btn-view-overview" class="px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">9×9 Overview</span>
+                        </button>
+                        <button id="btn-view-focus" class="px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Focus Mode</span>
+                        </button>
+                    </div>
+
+                    <!-- Example Template Toggle -->
+                    <button id="btn-load-example" title="Load Example Chart" class="p-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <span class="hidden xl:inline">Example</span>
+                    </button>
+
+                    <!-- Export JSON -->
+                    <button id="btn-export" title="Export JSON Backup" class="p-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span class="hidden xl:inline">Export</span>
+                    </button>
+
+                    <!-- Import JSON -->
+                    <label title="Import JSON Backup" class="cursor-pointer p-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span class="hidden xl:inline">Import</span>
+                        <input id="input-import" type="file" accept=".json" class="hidden">
+                    </label>
+
+                    <!-- Reset -->
+                    <button id="btn-reset" title="Reset / New Chart" class="p-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-slate-200 dark:border-slate-700 transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Theme Toggle -->
+                    <button id="btn-theme" title="Toggle Dark/Light Mode" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    </button>
+
+                    <!-- User Account / Auth Controls -->
+                    <div id="auth-header-controls" class="flex items-center gap-1.5 pl-1 border-l border-slate-200 dark:border-slate-700">
+                        <button id="btn-open-auth" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Sign In</span>
+                        </button>
+                        <div id="user-profile-pill" class="hidden items-center gap-2">
+                            <img id="user-avatar" src="https://placehold.co/32x32/4f46e5/ffffff?text=U" onerror="this.src='https://placehold.co/32x32/4f46e5/ffffff?text=U'" alt="Avatar" class="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 object-cover">
+                            <div class="hidden xl:flex flex-col leading-tight max-w-[110px]">
+                                <span id="user-display-name" class="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">User</span>
+                                <span id="user-email-label" class="text-[9px] text-slate-500 dark:text-slate-400 truncate">email@example.com</span>
+                            </div>
+                            <button id="btn-sign-out" title="Sign Out" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Chart Switcher Bar -->
+            <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i> Chart:
+                    </span>
+                    <select id="chart-selector" class="flex-1 max-w-xs text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option value="local_1">My Mandala Chart</option>
+                    </select>
+                    <button id="btn-new-chart" title="Create New Chart" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-1 transition-colors">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">New</span>
+                    </button>
+                    <button id="btn-rename-chart" title="Rename Current Chart" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="btn-delete-chart" title="Delete Current Chart" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/60 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <div id="sync-status-badge" class="text-[11px] font-medium flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="sync-status-text">Initializing...</span>
+                </div>
+            </div>
+
+            <!-- Mobile/Tablet Overall Progress Bar -->
+            <div class="lg:hidden mt-2.5 flex items-center gap-3">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">Overall Mastery</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div id="overall-progress-bar-mobile" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+                <span id="overall-progress-text-mobile" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums shrink-0">0/64 (0%)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 flex flex-col">
+
+        <!-- Pillar Quick-Jump Navigation (Shown in Focus Mode or Mobile) -->
+        <div id="focus-nav" class="hidden mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <button id="btn-back-overview" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    Back to Full 9×9 Overview
+                </button>
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                    Click any pillar below to switch focus
+                </div>
+            </div>
+            <div id="pillar-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2">
+                <!-- Tabs injected by JS -->
+            </div>
+        </div>
+
+        <!-- 9x9 Overview Container -->
+        <div id="overview-wrapper" class="w-full overflow-x-auto pb-4">
+            <!-- On narrow screens, allow gentle horizontal scroll so 9x9 stays crisp, OR user can tap any pillar to zoom in -->
+            <div class="mb-2 flex items-center justify-between sm:hidden text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Tip: Tap any pillar's expand icon for Focus Mode</span>
+                <span class="font-medium text-indigo-600 dark:text-indigo-400">Swipe →</span>
+            </div>
+            <div id="mandala-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3.5 min-w-[960px] lg:min-w-0">
+                <!-- 9 Outer Blocks injected by JS -->
+            </div>
+        </div>
+
+        <!-- Focus Mode Single 3x3 Block Container -->
+        <div id="focus-wrapper" class="hidden max-w-4xl mx-auto w-full">
+            <!-- Single focused 3x3 block + notes injected by JS -->
+        </div>
+
+    </main>
+
+    <!-- Custom Confirmation / Info Modal (No alert/confirm!) -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-5 transform transition-all">
+            <div class="flex items-start gap-3">
+                <div id="modal-icon-container" class="w-9 h-9 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 id="modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+                    <p id="modal-message" class="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Are you sure?</p>
+                </div>
+            </div>
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button id="modal-cancel" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+                <button id="modal-confirm" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Text Prompt Modal (for Create/Rename Chart) -->
+    <div id="prompt-modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-5">
+            <h3 id="prompt-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Rename Chart</h3>
+            <p id="prompt-modal-desc" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Enter a name for your Mandala chart.</p>
+            <input id="prompt-modal-input" type="text" class="mt-3 w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Chart name...">
+            <div class="mt-4 flex items-center justify-end gap-2">
+                <button id="prompt-modal-cancel" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+                <button id="prompt-modal-confirm" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Login / Sign Up) -->
+    <div id="auth-modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 relative">
+            <button id="btn-close-auth" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="grid-3x3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Mandala Cloud Account</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Save and sync your 9×9 goal charts across devices</p>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
+                <button id="auth-tab-signin" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Sign In</button>
+                <button id="auth-tab-signup" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Create Account</button>
+            </div>
+
+            <div id="auth-error" class="hidden mb-3 p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300"></div>
+
+            <form id="auth-form" class="space-y-3">
+                <div id="auth-name-field" class="hidden">
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+                    <input id="auth-name" type="text" placeholder="Alex Rivera" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
+                    <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Password</label>
+                    <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="relative my-4">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
+                <div class="relative flex justify-center text-[10px] uppercase"><span class="bg-white dark:bg-slate-900 px-2 text-slate-400 font-semibold">Or continue with</span></div>
+            </div>
+
+            <button id="btn-google-signin" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                Continue with Google
+            </button>
+
+            <p id="auth-guest-note" class="mt-4 text-[10px] text-center text-slate-400">
+                Guest sessions are saved in memory during this visit. Sign in with an account to sync across devices.
+            </p>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-medium shadow-lg flex items-center gap-2 transition-all">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <script type="module">
+        // ============================================================
+        // 0. FIREBASE AUTH + FIRESTORE SETUP
+        // ============================================================
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { firebaseConfig } from "./firebase-config.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            
+            
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            updateProfile,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let app, auth, db;
+        let firebaseEnabled = false, currentUser = null, chartsUnsubscribe = null;
+        let savedCharts = [], activeChartId = null;
+        const appId = 'mandala';
+
+        // Sign-in is optional: signed out, charts stay in this browser
+        async function initFirebase() {
+            try {
+                if (firebaseConfig.apiKey.startsWith('PASTE')) throw new Error('Add your keys to firebase-config.js');
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                try { getAnalytics(app); } catch (e) { console.warn("Analytics off:", e.message); }
+                firebaseEnabled = true;
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    updateAuthHeaderUI(user);
+                    if (user) subscribeToUserCharts(user.uid);
+                    else {
+                        if (chartsUnsubscribe) chartsUnsubscribe();
+                        setSyncStatus('idle', 'Local Mode');
+                    }
+                });
+            } catch (e) {
+                console.warn('Running in Local Mode:', e.message);
+                firebaseEnabled = false;
+                setSyncStatus('idle', 'Local Mode');
+            }
+        }
+
+        function setSyncStatus(state, label) {
+            const color = { synced: '#10b981', saving: '#f59e0b', error: '#f43f5e' }[state] || '#94a3b8';
+            document.getElementById('sync-dot').style.backgroundColor = color;
+            document.getElementById('sync-status-text').textContent = label;
+        }
+
+        function updateAuthHeaderUI(user) {
+            document.getElementById('btn-open-auth').classList.toggle('hidden', !!user);
+            const pill = document.getElementById('user-profile-pill');
+            pill.classList.toggle('hidden', !user);
+            pill.classList.toggle('flex', !!user);
+            if (!user) return;
+            const name = user.displayName || user.email || 'User';
+            document.getElementById('user-display-name').textContent = name;
+            document.getElementById('user-email-label').textContent = user.email || '';
+            document.getElementById('user-avatar').src = user.photoURL ||
+                'https://placehold.co/32x32/4f46e5/ffffff?text=' + encodeURIComponent(name[0].toUpperCase());
+        }
+
+        function getChartsCollectionRef(userId) {
+            return collection(db, 'artifacts', appId, 'users', userId, 'mandala_charts');
+        }
+
+        function subscribeToUserCharts(userId) {
+            if (chartsUnsubscribe) chartsUnsubscribe();
+            if (!userId || !db) return;
+
+            setSyncStatus('saving', 'Loading cloud charts...');
+            const colRef = getChartsCollectionRef(userId);
+
+            chartsUnsubscribe = onSnapshot(colRef, async (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    const val = docSnap.data();
+                    if (val && val.data) {
+                        list.push({
+                            id: docSnap.id,
+                            name: val.name || 'Untitled Chart',
+                            data: val.data,
+                            updatedAt: val.updatedAt || 0
+                        });
+                    }
+                });
+                // Sort in JS memory (newest updated first)
+                if (localStorage.getItem('mandala_guest_edits')) {
+                    localStorage.removeItem('mandala_guest_edits');
+                    for (const [i, c] of savedCharts.entries()) {
+                        await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'mandala_charts', 'chart_' + Date.now() + '_' + i),
+                            { name: c.name, data: c.data, updatedAt: c.updatedAt });
+                    }
+                    if (savedCharts.length) return;
+                }
+                list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+                if (list.length === 0) {
+                    // Seed first default example chart in Firestore for new users
+                    const newId = 'chart_' + Date.now();
+                    const initialChart = {
+                        name: 'My First Mandala Goal',
+                        data: createExampleChart(),
+                        updatedAt: Date.now()
+                    };
+                    await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'mandala_charts', newId), initialChart);
+                    return; // onSnapshot will fire again with the new doc
+                }
+
+                savedCharts = list;
+                if (!activeChartId || !savedCharts.some(c => c.id === activeChartId)) {
+                    activeChartId = savedCharts[0].id;
+                    chartData = JSON.parse(JSON.stringify(savedCharts[0].data));
+                    setView(currentView);
+                }
+                renderChartSelector();
+                setSyncStatus('synced', currentUser?.isAnonymous ? 'Cloud Guest Synced' : 'Cloud Synced');
+            }, (err) => {
+                console.error('Firestore listener error:', err);
+                setSyncStatus('error', 'Sync error');
+            });
+        }
+
+        function renderChartSelector() {
+            const sel = document.getElementById('chart-selector');
+            if (!sel) return;
+            sel.innerHTML = '';
+            savedCharts.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                if (c.id === activeChartId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        // ============================================================
+        // 1. STATE & CONSTANTS
+        // ============================================================
+        const STORAGE_KEY = 'mandala_goal_chart_v1';
+
+        // Visual color themes for each of the 8 Pillars (calm, harmonious tints)
+        const PILLAR_THEMES = [
+            { id: 0, name: 'Rose',    bg: 'bg-rose-50/80 dark:bg-rose-950/30',       border: 'border-rose-200/80 dark:border-rose-900/60',    accent: 'bg-rose-500',    text: 'text-rose-700 dark:text-rose-300',    ring: 'stroke-rose-500',    badge: 'bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300' },
+            { id: 1, name: 'Amber',   bg: 'bg-amber-50/80 dark:bg-amber-950/30',     border: 'border-amber-200/80 dark:border-amber-900/60',  accent: 'bg-amber-500',   text: 'text-amber-700 dark:text-amber-300',  ring: 'stroke-amber-500',   badge: 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' },
+            { id: 2, name: 'Emerald', bg: 'bg-emerald-50/80 dark:bg-emerald-950/30', border: 'border-emerald-200/80 dark:border-emerald-900/60', accent: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300', ring: 'stroke-emerald-500', badge: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' },
+            { id: 3, name: 'Sky',     bg: 'bg-sky-50/80 dark:bg-sky-950/30',         border: 'border-sky-200/80 dark:border-sky-900/60',      accent: 'bg-sky-500',     text: 'text-sky-700 dark:text-sky-300',      ring: 'stroke-sky-500',     badge: 'bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300' },
+            { id: 4, name: 'Violet',  bg: 'bg-violet-50/80 dark:bg-violet-950/30',   border: 'border-violet-200/80 dark:border-violet-900/60',accent: 'bg-violet-500',  text: 'text-violet-700 dark:text-violet-300',ring: 'stroke-violet-500',  badge: 'bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300' },
+            { id: 5, name: 'Teal',    bg: 'bg-teal-50/80 dark:bg-teal-950/30',       border: 'border-teal-200/80 dark:border-teal-900/60',    accent: 'bg-teal-500',    text: 'text-teal-700 dark:text-teal-300',    ring: 'stroke-teal-500',    badge: 'bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300' },
+            { id: 6, name: 'Orange',  bg: 'bg-orange-50/80 dark:bg-orange-950/30',   border: 'border-orange-200/80 dark:border-orange-900/60',accent: 'bg-orange-500',  text: 'text-orange-700 dark:text-orange-300',ring: 'stroke-orange-500',  badge: 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300' },
+            { id: 7, name: 'Pink',    bg: 'bg-pink-50/80 dark:bg-pink-950/30',       border: 'border-pink-200/80 dark:border-pink-900/60',    accent: 'bg-pink-500',    text: 'text-pink-700 dark:text-pink-300',    ring: 'stroke-pink-500',    badge: 'bg-pink-100 dark:bg-pink-900/50 text-pink-700 dark:text-pink-300' }
+        ];
+
+        // Mapping of the 3x3 outer grid positions (0..8) to pillar index (0..7) or 'CENTER'
+        const GRID_ORDER = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
+
+        // Empty chart factory
+        function createEmptyChart() {
+            return {
+                mainGoal: '',
+                pillars: Array.from({ length: 8 }, (_, i) => ({
+                    title: '',
+                    notes: '',
+                    tasks: Array.from({ length: 8 }, () => ({ text: '', done: false }))
+                }))
+            };
+        }
+
+        // Clean Example Template (Inspired by balanced personal mastery / launching a project)
+        function createExampleChart() {
+            return {
+                mainGoal: 'Launch My SaaS Product & Reach 100 Paying Users',
+                pillars: [
+                    {
+                        title: 'Product MVP',
+                        notes: 'Keep scope ruthlessly small. Ship core value in 4 weeks.',
+                        tasks: [
+                            { text: 'Define core problem & user flow', done: true },
+                            { text: 'Design clean wireframes', done: true },
+                            { text: 'Set up auth & database', done: true },
+                            { text: 'Build main dashboard UI', done: false },
+                            { text: 'Integrate Stripe payments', done: false },
+                            { text: 'Write onboarding checklist', done: false },
+                            { text: 'Fix top 10 UX friction points', done: false },
+                            { text: 'Deploy production build', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Marketing',
+                        notes: 'Build in public daily and focus on one primary channel.',
+                        tasks: [
+                            { text: 'Create landing page copy', done: true },
+                            { text: 'Record 60s demo video', done: false },
+                            { text: 'Post 3x/week build updates', done: false },
+                            { text: 'Launch on Product Hunt', done: false },
+                            { text: 'Share in 5 niche communities', done: false },
+                            { text: 'Write 2 helpful SEO guides', done: false },
+                            { text: 'Set up email waitlist', done: true },
+                            { text: 'Offer early-bird discount', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Customer Talk',
+                        notes: 'Talk to at least 3 users every single week.',
+                        tasks: [
+                            { text: 'List 20 target interviewees', done: true },
+                            { text: 'Send 5 warm DMs daily', done: false },
+                            { text: 'Add in-app feedback button', done: false },
+                            { text: 'Run 10 user discovery calls', done: false },
+                            { text: 'Document top feature requests', done: false },
+                            { text: 'Reply to emails within 2h', done: false },
+                            { text: 'Send weekly changelog', done: false },
+                            { text: 'Collect 5 user testimonials', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Daily Focus',
+                        notes: 'Protect morning deep work blocks at all costs.',
+                        tasks: [
+                            { text: '90-min deep work every morning', done: true },
+                            { text: 'Phone in another room', done: true },
+                            { text: 'Plan top 3 tasks night before', done: false },
+                            { text: 'Batch emails to 4 PM', done: false },
+                            { text: 'Weekly Sunday review', done: false },
+                            { text: 'Zero meetings before noon', done: false },
+                            { text: 'Track hours on key tasks', done: false },
+                            { text: 'Say no to low-leverage work', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Health & Energy',
+                        notes: 'Sustained founder energy beats short bursts.',
+                        tasks: [
+                            { text: 'Sleep 7.5+ hours nightly', done: true },
+                            { text: '30-min walk after lunch', done: false },
+                            { text: 'Strength train 3x/week', done: false },
+                            { text: 'Drink 2.5L water daily', done: false },
+                            { text: 'No caffeine after 2 PM', done: false },
+                            { text: 'Stretch for 10 mins daily', done: false },
+                            { text: 'Prep healthy weekday meals', done: false },
+                            { text: 'Screen-free wind-down', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Finances',
+                        notes: 'Keep burn low and track unit economics early.',
+                        tasks: [
+                            { text: 'Set monthly tool budget', done: true },
+                            { text: 'Open separate business bank', done: false },
+                            { text: 'Track MRR & churn in sheet', done: false },
+                            { text: 'Automate invoice receipts', done: false },
+                            { text: 'Review unused subscriptions', done: true },
+                            { text: 'Save 25% for taxes', done: false },
+                            { text: 'Test 2 pricing tiers', done: false },
+                            { text: 'Keep 6-month runway buffer', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Skill Growth',
+                        notes: 'Learn just-in-time rather than endless tutorials.',
+                        tasks: [
+                            { text: 'Read 20 pages before bed', done: false },
+                            { text: 'Study 3 top SaaS landing pages', done: true },
+                            { text: 'Practice concise copywriting', done: false },
+                            { text: 'Learn basic analytics events', done: false },
+                            { text: 'Refactor one slow query', done: false },
+                            { text: 'Watch 1 sales call teardown', done: false },
+                            { text: 'Ask mentor for monthly review', done: false },
+                            { text: 'Keep a lessons-learned log', done: false }
+                        ]
+                    },
+                    {
+                        title: 'Mindset',
+                        notes: 'Focus on inputs and systems, celebrate small wins.',
+                        tasks: [
+                            { text: 'Write 3 daily wins in journal', done: false },
+                            { text: 'Treat failures as data points', done: true },
+                            { text: 'Take 1 full rest day/week', done: false },
+                            { text: 'Limit social media doomscroll', done: false },
+                            { text: 'Connect with 2 builder friends', done: false },
+                            { text: 'Visualize 100 happy users', done: false },
+                            { text: 'Avoid comparing to year-5 pros', done: false },
+                            { text: 'Celebrate first $1 online', done: false }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        let chartData = createEmptyChart();
+        let currentView = 'overview'; // 'overview' | 'focus'
+        let focusedPillarIndex = 0;   // 0..7
+
+        // ============================================================
+        // 2. PERSISTENCE & UTILITIES
+        // ============================================================
+        function loadChart() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].data) {
+                        savedCharts = parsed;
+                        activeChartId = savedCharts[0].id;
+                        chartData = JSON.parse(JSON.stringify(savedCharts[0].data));
+                        renderChartSelector();
+                        setSyncStatus('idle', 'Local Mode');
+                        return;
+                    } else if (parsed && typeof parsed.mainGoal === 'string' && Array.isArray(parsed.pillars)) {
+                        savedCharts = [{ id: 'local_1', name: 'My Mandala Chart', data: parsed, updatedAt: Date.now() }];
+                        activeChartId = 'local_1';
+                        chartData = parsed;
+                        renderChartSelector();
+                        setSyncStatus('idle', 'Local Mode');
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load saved chart from localStorage:', e);
+            }
+            // First-time visitors get the example chart immediately
+            const starter = createExampleChart();
+            savedCharts = [{ id: 'local_1', name: 'My Mandala Chart', data: starter, updatedAt: Date.now() }];
+            activeChartId = 'local_1';
+            chartData = JSON.parse(JSON.stringify(starter));
+            renderChartSelector();
+            setSyncStatus('idle', 'Local Mode');
+        }
+
+        let saveTimer = null;
+        let cloudSaveTimer = null;
+        function saveChart(showIndicator = true) {
+            if (showIndicator) {
+                const ind = document.getElementById('save-indicator');
+                if (ind) {
+                    ind.textContent = 'Saving...';
+                    ind.classList.remove('opacity-0');
+                }
+                setSyncStatus('saving', 'Saving...');
+            }
+
+            // Update in-memory list
+            const active = savedCharts.find(c => c.id === activeChartId);
+            if (active) {
+                active.data = JSON.parse(JSON.stringify(chartData));
+                active.updatedAt = Date.now();
+            }
+
+            if (!currentUser) localStorage.setItem("mandala_guest_edits", "1");
+
+            // Always persist locally as immediate safety net
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCharts));
+            } catch (e) {
+                console.warn('localStorage save failed:', e);
+            }
+
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(async () => {
+                if (firebaseEnabled && currentUser && activeChartId) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'mandala_charts', activeChartId), {
+                            name: active?.name || 'Untitled Chart',
+                            data: chartData,
+                            updatedAt: Date.now()
+                        });
+                        setSyncStatus('synced', currentUser.isAnonymous ? 'Cloud Guest Synced' : 'Synced to Cloud');
+                        const ind = document.getElementById('save-indicator');
+                        if (ind) {
+                            ind.textContent = 'Synced';
+                            clearTimeout(saveTimer);
+                            saveTimer = setTimeout(() => ind.classList.add('opacity-0'), 1400);
+                        }
+                    } catch (err) {
+                        console.error('Firestore save error:', err);
+                        setSyncStatus('error', 'Saved locally (Sync failed)');
+                    }
+                } else {
+                    setSyncStatus('idle', 'Saved locally');
+                    const ind = document.getElementById('save-indicator');
+                    if (ind) {
+                        ind.textContent = 'Saved';
+                        clearTimeout(saveTimer);
+                        saveTimer = setTimeout(() => ind.classList.add('opacity-0'), 1400);
+                    }
+                }
+            }, 600);
+        }
+
+        function getPillarStats(idx) {
+            const tasks = chartData.pillars[idx].tasks;
+            const done = tasks.filter(t => t.done).length;
+            return { done, total: 8, pct: Math.round((done / 8) * 100) };
+        }
+
+        function getOverallStats() {
+            let done = 0;
+            for (let i = 0; i < 8; i++) {
+                done += chartData.pillars[i].tasks.filter(t => t.done).length;
+            }
+            return { done, total: 64, pct: Math.round((done / 64) * 100) };
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        // Custom Modal (replaces confirm/alert)
+        function showConfirmModal({ title, message, confirmText = 'Confirm', confirmClass = 'bg-rose-600 hover:bg-rose-700', onConfirm }) {
+            const overlay = document.getElementById('modal-overlay');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            const btnConfirm = document.getElementById('modal-confirm');
+            btnConfirm.textContent = confirmText;
+            btnConfirm.className = `px-3.5 py-2 rounded-lg text-xs font-semibold text-white transition-colors ${confirmClass}`;
+            
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            const close = () => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                btnConfirm.onclick = null;
+            };
+            document.getElementById('modal-cancel').onclick = close;
+            btnConfirm.onclick = () => {
+                onConfirm();
+                close();
+            };
+        }
+
+        // Custom Text Prompt Modal (for New / Rename Chart)
+        function showPromptModal({ title, description, defaultValue = '', confirmText = 'Save', onConfirm }) {
+            const overlay = document.getElementById('prompt-modal-overlay');
+            const input = document.getElementById('prompt-modal-input');
+            document.getElementById('prompt-modal-title').textContent = title;
+            document.getElementById('prompt-modal-desc').textContent = description;
+            document.getElementById('prompt-modal-confirm').textContent = confirmText;
+            input.value = defaultValue;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+
+            const close = () => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            };
+            document.getElementById('prompt-modal-cancel').onclick = close;
+            document.getElementById('prompt-modal-confirm').onclick = () => {
+                const val = input.value.trim();
+                if (val) onConfirm(val);
+                close();
+            };
+            input.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    const val = input.value.trim();
+                    if (val) onConfirm(val);
+                    close();
+                } else if (e.key === 'Escape') {
+                    close();
+                }
+            };
+        }
+
+        // ============================================================
+        // 3. HEADER & PROGRESS UPDATES (Live without full re-render)
+        // ============================================================
+        function updateProgressUI() {
+            const overall = getOverallStats();
+            const text = `${overall.done}/64 (${overall.pct}%)`;
+
+            document.getElementById('overall-progress-bar').style.width = `${overall.pct}%`;
+            document.getElementById('overall-progress-text').textContent = text;
+            document.getElementById('overall-progress-bar-mobile').style.width = `${overall.pct}%`;
+            document.getElementById('overall-progress-text-mobile').textContent = text;
+
+            document.getElementById('header-goal-title').textContent = chartData.mainGoal.trim() || 'Set your Ultimate Big Goal in the center';
+
+            // Update pillar badges & progress rings inside Overview
+            for (let i = 0; i < 8; i++) {
+                const stats = getPillarStats(i);
+                const badge = document.querySelector(`[data-pillar-badge="${i}"]`);
+                if (badge) badge.textContent = `${stats.done}/8`;
+
+                const ring = document.querySelector(`[data-pillar-ring="${i}"]`);
+                if (ring) {
+                    const circumference = 2 * Math.PI * 10;
+                    ring.style.strokeDashoffset = circumference - (stats.pct / 100) * circumference;
+                }
+
+                const centerPct = document.querySelector(`[data-pillar-center-pct="${i}"]`);
+                if (centerPct) centerPct.textContent = `${stats.pct}%`;
+
+                const tabPct = document.querySelector(`[data-tab-pct="${i}"]`);
+                if (tabPct) tabPct.textContent = `${stats.pct}%`;
+            }
+
+            // Update focus header stats if in focus mode
+            const focusBar = document.getElementById('focus-progress-bar');
+            const focusText = document.getElementById('focus-progress-text');
+            if (focusBar && focusText) {
+                const fStats = getPillarStats(focusedPillarIndex);
+                focusBar.style.width = `${fStats.pct}%`;
+                focusText.textContent = `${fStats.done}/8 completed (${fStats.pct}%)`;
+            }
+        }
+
+        // Sync text across central pillar tile & outer pillar center tile
+        function syncPillarTitle(pillarIdx, value, sourceEl) {
+            chartData.pillars[pillarIdx].title = value;
+            saveChart();
+            document.querySelectorAll(`[data-sync-pillar="${pillarIdx}"]`).forEach(el => {
+                if (el !== sourceEl) el.value = value;
+            });
+            const tabLabel = document.querySelector(`[data-tab-label="${pillarIdx}"]`);
+            if (tabLabel) tabLabel.textContent = value.trim() || `Pillar ${pillarIdx + 1}`;
+        }
+
+        // ============================================================
+        // 4. RENDERING
+        // ============================================================
+        function createProgressRingSVG(pillarIdx, pct, colorClass) {
+            const r = 10;
+            const c = 2 * Math.PI * r;
+            const offset = c - (pct / 100) * c;
+            return `
+                <svg class="w-6 h-6 -rotate-90 shrink-0" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="2.5" class="text-slate-200/80 dark:text-slate-700/80" />
+                    <circle data-pillar-ring="${pillarIdx}" cx="12" cy="12" r="${r}" fill="none" stroke-width="2.5" stroke-linecap="round"
+                        class="${colorClass} transition-all duration-300"
+                        stroke-dasharray="${c}" stroke-dashoffset="${offset}" />
+                </svg>
+            `;
+        }
+
+        function renderOverview() {
+            const grid = document.getElementById('mandala-grid');
+            grid.innerHTML = '';
+
+            GRID_ORDER.forEach(item => {
+                const blockEl = document.createElement('div');
+
+                if (item === 'CENTER') {
+                    // --- CENTER 3x3 BLOCK (Ultimate Goal + 8 Pillar Titles) ---
+                    blockEl.className = 'grid grid-cols-3 gap-1.5 p-2 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border-2 border-indigo-200 dark:border-indigo-800/80 shadow-sm';
+                    
+                    GRID_ORDER.forEach(cell => {
+                        if (cell === 'CENTER') {
+                            // Ultimate Big Goal
+                            const tile = document.createElement('div');
+                            tile.className = 'relative flex flex-col justify-between p-2 rounded-xl bg-indigo-600 text-white shadow-md min-h-[82px]';
+                            tile.innerHTML = `
+                                <span class="text-[9px] font-bold uppercase tracking-wider text-indigo-200 flex items-center gap-1">
+                                    <i data-lucide="target" class="w-3 h-3"></i> Big Goal
+                                </span>
+                                <textarea id="main-goal-input" rows="3" placeholder="Ultimate Big Goal..."
+                                    class="w-full bg-transparent text-[11px] font-bold text-white placeholder-indigo-200/70 focus:outline-none leading-tight mt-0.5"></textarea>
+                            `;
+                            const textarea = tile.querySelector('textarea');
+                            textarea.value = chartData.mainGoal;
+                            textarea.addEventListener('input', (e) => {
+                                chartData.mainGoal = e.target.value;
+                                document.getElementById('header-goal-title').textContent = e.target.value.trim() || 'Set your Ultimate Big Goal in the center';
+                                saveChart();
+                            });
+                            blockEl.appendChild(tile);
+                        } else {
+                            // Sub-goal Pillar Mirror inside Center Block
+                            const theme = PILLAR_THEMES[cell];
+                            const stats = getPillarStats(cell);
+                            const tile = document.createElement('div');
+                            tile.className = `group relative flex flex-col justify-between p-1.5 rounded-xl border ${theme.bg} ${theme.border} min-h-[82px] tile-transition hover:shadow-sm`;
+                            tile.innerHTML = `
+                                <div class="flex items-center justify-between gap-1">
+                                    <span data-pillar-center-pct="${cell}" class="text-[9px] font-bold ${theme.text} tabular-nums">${stats.pct}%</span>
+                                    <button data-focus-trigger="${cell}" title="Zoom into this pillar" class="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400">
+                                        <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i>
+                                    </button>
+                                </div>
+                                <textarea data-sync-pillar="${cell}" rows="2" placeholder="Pillar ${cell + 1}..."
+                                    class="w-full bg-transparent text-[11px] font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none leading-tight mt-0.5"></textarea>
+                            `;
+                            const textarea = tile.querySelector('textarea');
+                            textarea.value = chartData.pillars[cell].title;
+                            textarea.addEventListener('input', (e) => syncPillarTitle(cell, e.target.value, e.target));
+                            tile.querySelector('button').addEventListener('click', () => enterFocusMode(cell));
+                            blockEl.appendChild(tile);
+                        }
+                    });
+                } else {
+                    // --- OUTER 3x3 BLOCK (Pillar Center + 8 Actionable Micro-Tasks) ---
+                    const pIdx = item;
+                    const theme = PILLAR_THEMES[pIdx];
+                    const pillar = chartData.pillars[pIdx];
+                    const stats = getPillarStats(pIdx);
+
+                    blockEl.className = `grid grid-cols-3 gap-1.5 p-2 rounded-2xl border ${theme.bg} ${theme.border}`;
+
+                    let taskCounter = 0;
+                    GRID_ORDER.forEach(cell => {
+                        if (cell === 'CENTER') {
+                            // Outer Pillar Center Tile (synced with inner ring)
+                            const tile = document.createElement('div');
+                            tile.className = `relative flex flex-col justify-between p-1.5 rounded-xl bg-white dark:bg-slate-900 border ${theme.border} shadow-sm min-h-[82px]`;
+                            tile.innerHTML = `
+                                <div class="flex items-center justify-between gap-1">
+                                    ${createProgressRingSVG(pIdx, stats.pct, theme.ring)}
+                                    <button data-focus-trigger="${pIdx}" title="Focus Mode" class="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 ${theme.text} transition-colors">
+                                        <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                                <textarea data-sync-pillar="${pIdx}" rows="2" placeholder="Pillar ${pIdx + 1}..."
+                                    class="w-full bg-transparent text-[11px] font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none leading-tight mt-0.5"></textarea>
+                            `;
+                            const textarea = tile.querySelector('textarea');
+                            textarea.value = pillar.title;
+                            textarea.addEventListener('input', (e) => syncPillarTitle(pIdx, e.target.value, e.target));
+                            tile.querySelector('button').addEventListener('click', () => enterFocusMode(pIdx));
+                            blockEl.appendChild(tile);
+                        } else {
+                            // Micro-task Tile
+                            const tIdx = taskCounter++;
+                            const task = pillar.tasks[tIdx];
+                            const tile = document.createElement('div');
+                            tile.className = `relative flex flex-col justify-between p-1.5 rounded-xl border min-h-[82px] tile-transition ${
+                                task.done
+                                    ? 'bg-slate-100/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/50 opacity-75'
+                                    : 'bg-white/95 dark:bg-slate-900/90 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                            }`;
+
+                            tile.innerHTML = `
+                                <div class="flex items-start justify-between gap-1">
+                                    <button type="button" class="task-check-btn w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                                        task.done
+                                            ? `${theme.accent} border-transparent text-white`
+                                            : 'border-slate-300 dark:border-slate-600 hover:border-slate-400 bg-white dark:bg-slate-950'
+                                    }" aria-label="Toggle task complete">
+                                        ${task.done ? '<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                                    </button>
+                                </div>
+                                <textarea rows="2" placeholder="Action ${tIdx + 1}..."
+                                    class="w-full bg-transparent text-[10.5px] leading-snug focus:outline-none mt-1 ${
+                                        task.done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200 placeholder-slate-400/70'
+                                    }"></textarea>
+                            `;
+
+                            const textarea = tile.querySelector('textarea');
+                            textarea.value = task.text;
+                            textarea.addEventListener('input', (e) => {
+                                chartData.pillars[pIdx].tasks[tIdx].text = e.target.value;
+                                saveChart();
+                            });
+
+                            const checkBtn = tile.querySelector('.task-check-btn');
+                            checkBtn.addEventListener('click', () => {
+                                const newDone = !chartData.pillars[pIdx].tasks[tIdx].done;
+                                chartData.pillars[pIdx].tasks[tIdx].done = newDone;
+                                saveChart();
+                                // Update visuals in-place for snappy feel
+                                tile.className = `relative flex flex-col justify-between p-1.5 rounded-xl border min-h-[82px] tile-transition ${
+                                    newDone
+                                        ? 'bg-slate-100/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/50 opacity-75'
+                                        : 'bg-white/95 dark:bg-slate-900/90 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                }`;
+                                checkBtn.className = `task-check-btn w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                                    newDone
+                                        ? `${theme.accent} border-transparent text-white`
+                                        : 'border-slate-300 dark:border-slate-600 hover:border-slate-400 bg-white dark:bg-slate-950'
+                                }`;
+                                checkBtn.innerHTML = newDone ? '<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '';
+                                textarea.className = `w-full bg-transparent text-[10.5px] leading-snug focus:outline-none mt-1 ${
+                                    newDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200 placeholder-slate-400/70'
+                                }`;
+                                updateProgressUI();
+                            });
+
+                            blockEl.appendChild(tile);
+                        }
+                    });
+                }
+
+                grid.appendChild(blockEl);
+            });
+
+            lucide.createIcons();
+            updateProgressUI();
+        }
+
+        function renderFocusTabs() {
+            const container = document.getElementById('pillar-tabs');
+            container.innerHTML = '';
+            chartData.pillars.forEach((p, idx) => {
+                const theme = PILLAR_THEMES[idx];
+                const stats = getPillarStats(idx);
+                const isActive = idx === focusedPillarIndex;
+                const btn = document.createElement('button');
+                btn.className = `shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-2 transition-all ${
+                    isActive
+                        ? `${theme.bg} ${theme.border} ${theme.text} ring-2 ring-offset-1 ring-indigo-500/20 dark:ring-offset-slate-950`
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-2 h-2 rounded-full ${theme.accent}"></span>
+                    <span data-tab-label="${idx}" class="max-w-[120px] truncate">${p.title.trim() || `Pillar ${idx + 1}`}</span>
+                    <span data-tab-pct="${idx}" class="text-[10px] font-bold opacity-80 tabular-nums">${stats.pct}%</span>
+                `;
+                btn.addEventListener('click', () => {
+                    focusedPillarIndex = idx;
+                    renderFocusTabs();
+                    renderFocusView();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function renderFocusView() {
+            const wrapper = document.getElementById('focus-wrapper');
+            const pIdx = focusedPillarIndex;
+            const theme = PILLAR_THEMES[pIdx];
+            const pillar = chartData.pillars[pIdx];
+            const stats = getPillarStats(pIdx);
+
+            wrapper.innerHTML = `
+                <div class="rounded-3xl border ${theme.border} ${theme.bg} p-4 sm:p-6 shadow-sm">
+                    <!-- Pillar Progress Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${theme.badge}">Pillar ${pIdx + 1} of 8</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">Connected to: <strong class="text-slate-700 dark:text-slate-200">${chartData.mainGoal || 'Big Goal'}</strong></span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-28 sm:w-40 h-2.5 rounded-full bg-white/80 dark:bg-slate-800 overflow-hidden border border-black/5">
+                                <div id="focus-progress-bar" class="h-full ${theme.accent} rounded-full transition-all duration-300" style="width: ${stats.pct}%"></div>
+                            </div>
+                            <span id="focus-progress-text" class="text-xs font-bold ${theme.text} tabular-nums">${stats.done}/8 completed (${stats.pct}%)</span>
+                        </div>
+                    </div>
+
+                    <!-- Expanded 3x3 Grid -->
+                    <div id="focus-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Cells injected below -->
+                    </div>
+
+                    <!-- Pillar Notes / Strategy -->
+                    <div class="mt-5 p-4 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800">
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">
+                            <i data-lucide="notebook-pen" class="w-3.5 h-3.5 ${theme.text}"></i>
+                            Pillar Notes & Strategy
+                        </label>
+                        <textarea id="focus-notes-input" rows="2" placeholder="Add reminders, rules, or reflections for this sub-goal..."
+                            class="w-full bg-transparent text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none leading-relaxed"></textarea>
+                    </div>
+                </div>
+            `;
+
+            const notesEl = wrapper.querySelector('#focus-notes-input');
+            notesEl.value = pillar.notes || '';
+            notesEl.addEventListener('input', (e) => {
+                chartData.pillars[pIdx].notes = e.target.value;
+                saveChart();
+            });
+
+            const focusGrid = wrapper.querySelector('#focus-grid');
+            let taskCounter = 0;
+
+            GRID_ORDER.forEach(cell => {
+                if (cell === 'CENTER') {
+                    const tile = document.createElement('div');
+                    tile.className = `flex flex-col justify-between p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 ${theme.border} shadow-md min-h-[120px]`;
+                    tile.innerHTML = `
+                        <span class="text-[10px] font-bold uppercase tracking-wider ${theme.text}">Core Sub-Goal</span>
+                        <textarea data-sync-pillar="${pIdx}" rows="3" placeholder="Sub-goal title..."
+                            class="w-full bg-transparent text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none leading-snug mt-1"></textarea>
+                    `;
+                    const textarea = tile.querySelector('textarea');
+                    textarea.value = pillar.title;
+                    textarea.addEventListener('input', (e) => syncPillarTitle(pIdx, e.target.value, e.target));
+                    focusGrid.appendChild(tile);
+                } else {
+                    const tIdx = taskCounter++;
+                    const task = pillar.tasks[tIdx];
+                    const tile = document.createElement('div');
+                    tile.className = `flex flex-col justify-between p-4 rounded-2xl border min-h-[120px] tile-transition ${
+                        task.done
+                            ? 'bg-slate-100/80 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 opacity-80'
+                            : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:shadow-sm'
+                    }`;
+                    tile.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[10px] font-semibold text-slate-400">Action #${tIdx + 1}</span>
+                            <button type="button" class="focus-check-btn w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${
+                                task.done
+                                    ? `${theme.accent} border-transparent text-white shadow-sm`
+                                    : 'border-slate-300 dark:border-slate-600 hover:border-slate-400 bg-white dark:bg-slate-950'
+                            }">
+                                ${task.done ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                            </button>
+                        </div>
+                        <textarea rows="2" placeholder="Write a specific, actionable micro-task..."
+                            class="w-full bg-transparent text-sm leading-snug focus:outline-none ${
+                                task.done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100 placeholder-slate-400'
+                            }"></textarea>
+                    `;
+
+                    const textarea = tile.querySelector('textarea');
+                    textarea.value = task.text;
+                    textarea.addEventListener('input', (e) => {
+                        chartData.pillars[pIdx].tasks[tIdx].text = e.target.value;
+                        saveChart();
+                    });
+
+                    const checkBtn = tile.querySelector('.focus-check-btn');
+                    checkBtn.addEventListener('click', () => {
+                        const newDone = !chartData.pillars[pIdx].tasks[tIdx].done;
+                        chartData.pillars[pIdx].tasks[tIdx].done = newDone;
+                        saveChart();
+                        renderFocusView();
+                        updateProgressUI();
+                    });
+
+                    focusGrid.appendChild(tile);
+                }
+            });
+
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // 5. VIEW SWITCHING & CONTROLS
+        // ============================================================
+        function setView(mode) {
+            currentView = mode;
+            const btnOverview = document.getElementById('btn-view-overview');
+            const btnFocus = document.getElementById('btn-view-focus');
+            const overviewWrap = document.getElementById('overview-wrapper');
+            const focusWrap = document.getElementById('focus-wrapper');
+            const focusNav = document.getElementById('focus-nav');
+
+            if (mode === 'overview') {
+                btnOverview.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+                btnFocus.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                overviewWrap.classList.remove('hidden');
+                focusWrap.classList.add('hidden');
+                focusNav.classList.add('hidden');
+                renderOverview();
+            } else {
+                btnFocus.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+                btnOverview.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                overviewWrap.classList.add('hidden');
+                focusWrap.classList.remove('hidden');
+                focusNav.classList.remove('hidden');
+                renderFocusTabs();
+                renderFocusView();
+            }
+        }
+
+        function enterFocusMode(pillarIdx) {
+            focusedPillarIndex = pillarIdx;
+            setView('focus');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function initEventListeners() {
+            document.getElementById('btn-view-overview').addEventListener('click', () => setView('overview'));
+            document.getElementById('btn-view-focus').addEventListener('click', () => setView('focus'));
+            document.getElementById('btn-back-overview').addEventListener('click', () => setView('overview'));
+
+            // Theme toggle
+            const html = document.documentElement;
+            if (localStorage.getItem('mandala_theme') === 'dark') {
+                html.classList.add('dark');
+            }
+            document.getElementById('btn-theme').addEventListener('click', () => {
+                html.classList.toggle('dark');
+                localStorage.setItem('mandala_theme', html.classList.contains('dark') ? 'dark' : 'light');
+            });
+
+            // Export JSON
+            document.getElementById('btn-export').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(chartData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mandala-chart-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Chart exported as JSON');
+            });
+
+            // Import JSON
+            document.getElementById('input-import').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (imported && typeof imported.mainGoal === 'string' && Array.isArray(imported.pillars) && imported.pillars.length === 8) {
+                            chartData = imported;
+                            saveChart();
+                            setView(currentView);
+                            showToast('Chart imported successfully');
+                        } else {
+                            showToast('Invalid Mandala JSON format');
+                        }
+                    } catch {
+                        showToast('Could not read JSON file');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Load Example Template
+            document.getElementById('btn-load-example').addEventListener('click', () => {
+                showConfirmModal({
+                    title: 'Load Example Template?',
+                    message: 'This will replace your current chart with a sample SaaS Launch Mandala chart so you can explore the structure.',
+                    confirmText: 'Load Example',
+                    confirmClass: 'bg-indigo-600 hover:bg-indigo-700',
+                    onConfirm: () => {
+                        chartData = createExampleChart();
+                        saveChart();
+                        setView(currentView);
+                        showToast('Example template loaded');
+                    }
+                });
+            });
+
+            // Reset Chart
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                showConfirmModal({
+                    title: 'Reset to Blank Chart?',
+                    message: 'This will clear your current Big Goal, 8 pillars, and all 64 micro-tasks. Consider exporting a JSON backup first.',
+                    confirmText: 'Reset Chart',
+                    confirmClass: 'bg-rose-600 hover:bg-rose-700',
+                    onConfirm: () => {
+                        chartData = createEmptyChart();
+                        saveChart();
+                        setView(currentView);
+                        showToast('Started a fresh blank chart');
+                    }
+                });
+            });
+
+            // Multi-Chart Controls
+            document.getElementById('chart-selector').addEventListener('change', (e) => {
+                const nextId = e.target.value;
+                const found = savedCharts.find(c => c.id === nextId);
+                if (found) {
+                    activeChartId = found.id;
+                    chartData = JSON.parse(JSON.stringify(found.data));
+                    setView(currentView);
+                    showToast(`Switched to "${found.name}"`);
+                }
+            });
+
+            document.getElementById('btn-new-chart').addEventListener('click', () => {
+                showPromptModal({
+                    title: 'Create New Mandala Chart',
+                    description: 'Give your new goal chart a clear name.',
+                    defaultValue: '',
+                    confirmText: 'Create',
+                    onConfirm: async (name) => {
+                        const newId = 'chart_' + Date.now();
+                        const newData = createEmptyChart();
+                        if (firebaseEnabled && currentUser) {
+                            activeChartId = newId;
+                            chartData = newData;
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'mandala_charts', newId), {
+                                name,
+                                data: newData,
+                                updatedAt: Date.now()
+                            });
+                        } else {
+                            savedCharts.unshift({ id: newId, name, data: newData, updatedAt: Date.now() });
+                            activeChartId = newId;
+                            chartData = newData;
+                            renderChartSelector();
+                        }
+                        setView(currentView);
+                        showToast(`Created "${name}"`);
+                    }
+                });
+            });
+
+            document.getElementById('btn-rename-chart').addEventListener('click', () => {
+                const active = savedCharts.find(c => c.id === activeChartId);
+                if (!active) return;
+                showPromptModal({
+                    title: 'Rename Chart',
+                    description: 'Update the title for this Mandala chart.',
+                    defaultValue: active.name,
+                    confirmText: 'Rename',
+                    onConfirm: (newName) => {
+                        active.name = newName;
+                        renderChartSelector();
+                        saveChart();
+                        showToast(`Renamed to "${newName}"`);
+                    }
+                });
+            });
+
+            document.getElementById('btn-delete-chart').addEventListener('click', () => {
+                if (savedCharts.length <= 1) {
+                    showToast('Keep at least one chart active');
+                    return;
+                }
+                const active = savedCharts.find(c => c.id === activeChartId);
+                showConfirmModal({
+                    title: 'Delete Chart?',
+                    message: `Permanently delete "${active?.name || 'this chart'}"? This cannot be undone.`,
+                    confirmText: 'Delete',
+                    confirmClass: 'bg-rose-600 hover:bg-rose-700',
+                    onConfirm: async () => {
+                        const toDelete = activeChartId;
+                        savedCharts = savedCharts.filter(c => c.id !== toDelete);
+                        activeChartId = savedCharts[0].id;
+                        chartData = JSON.parse(JSON.stringify(savedCharts[0].data));
+                        renderChartSelector();
+                        setView(currentView);
+                        if (firebaseEnabled && currentUser) {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'mandala_charts', toDelete));
+                        }
+                        showToast('Chart deleted');
+                    }
+                });
+            });
+
+            // Auth Modal Controls
+            const authModal = document.getElementById('auth-modal-overlay');
+            const authError = document.getElementById('auth-error');
+            const authNameField = document.getElementById('auth-name-field');
+            const authSubmitBtn = document.getElementById('auth-submit-btn');
+            const tabSignIn = document.getElementById('auth-tab-signin');
+            const tabSignUp = document.getElementById('auth-tab-signup');
+            let authMode = 'signin';
+
+            const setAuthMode = (mode) => {
+                authMode = mode;
+                authError.classList.add('hidden');
+                if (mode === 'signin') {
+                    tabSignIn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                    tabSignUp.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                    authNameField.classList.add('hidden');
+                    authSubmitBtn.textContent = 'Sign In';
+                } else {
+                    tabSignUp.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                    tabSignIn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                    authNameField.classList.remove('hidden');
+                    authSubmitBtn.textContent = 'Create Account';
+                }
+            };
+
+            document.getElementById('btn-open-auth').addEventListener('click', () => {
+                authError.classList.add('hidden');
+                authModal.classList.remove('hidden');
+                authModal.classList.add('flex');
+            });
+            document.getElementById('btn-close-auth').addEventListener('click', () => {
+                authModal.classList.add('hidden');
+                authModal.classList.remove('flex');
+            });
+            tabSignIn.addEventListener('click', () => setAuthMode('signin'));
+            tabSignUp.addEventListener('click', () => setAuthMode('signup'));
+
+            document.getElementById('auth-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!firebaseEnabled) {
+                    authError.textContent = 'Cloud accounts require a Firebase config in this host. You can keep using Local Mode — your charts are automatically saved in this browser.';
+                    authError.classList.remove('hidden');
+                    return;
+                }
+                const email = document.getElementById('auth-email').value.trim();
+                const password = document.getElementById('auth-password').value;
+                const fullName = document.getElementById('auth-name').value.trim();
+                authError.classList.add('hidden');
+                authSubmitBtn.disabled = true;
+
+                try {
+                    if (authMode === 'signin') {
+                        await signInWithEmailAndPassword(auth, email, password);
+                        showToast('Signed in successfully');
+                    } else {
+                        const cred = await createUserWithEmailAndPassword(auth, email, password);
+                        if (fullName) await updateProfile(cred.user, { displayName: fullName });
+                        showToast('Account created & synced');
+                    }
+                    authModal.classList.add('hidden');
+                    authModal.classList.remove('flex');
+                } catch (err) {
+                    authError.textContent = err.message.replace('Firebase: ', '');
+                    authError.classList.remove('hidden');
+                } finally {
+                    authSubmitBtn.disabled = false;
+                }
+            });
+
+            document.getElementById('btn-google-signin').addEventListener('click', async () => {
+                if (!firebaseEnabled) {
+                    authError.textContent = 'Google Sign-In requires a Firebase config in this host. Continue in Local Mode to save your charts in this browser.';
+                    authError.classList.remove('hidden');
+                    return;
+                }
+                try {
+                    const provider = new GoogleAuthProvider();
+                    await signInWithPopup(auth, provider);
+                    authModal.classList.add('hidden');
+                    authModal.classList.remove('flex');
+                    showToast('Signed in with Google');
+                } catch (err) {
+                    authError.textContent = err.message.replace('Firebase: ', '');
+                    authError.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('btn-sign-out').addEventListener('click', async () => {
+                if (!firebaseEnabled || !auth) return;
+                await signOut(auth);
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem("mandala_guest_edits");
+                location.reload();
+                showToast('Signed out');
+            });
+        }
+
+        // ============================================================
+        // 6. INITIALIZATION
+        // ============================================================
+        loadChart();
+        initEventListeners();
+        renderOverview();
+        initFirebase();
+    </script>
+</body>
+</html>
