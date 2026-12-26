@@ -8,6 +8,6 @@ Project keys are already in `firebase-config.js`.
 5. Authentication > Settings > Authorized domains: add `YOURNAME.github.io`.
 
 ## GitHub Pages
-1. New repository > upload all files, keeping the `icons` folder.
+1. New repository > upload all files.
 2. Settings > Pages > Deploy from a branch > main / root.
 3. Open the link on your phone. Android: Install app. iPhone (Safari): Share > Add to Home Screen.
